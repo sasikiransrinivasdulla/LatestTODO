@@ -1,101 +1,119 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { DayCard } from "@/components/ui/DayCard";
+import { MCCPTracker } from "@/components/ui/MCCPTracker";
+import { usePlannerStore } from "@/lib/store";
+import confetti from "canvas-confetti";
+
+export default function Dashboard() {
+  const [mounted, setMounted] = useState(false);
+  const days = usePlannerStore((state) => state.days);
+  const [activeTab, setActiveTab] = useState<string>("March 19");
+
+  // Handle Hydration
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Check for Confetti on 100% Complete
+  useEffect(() => {
+    if (!mounted) return;
+
+    // Check if current active day is 100% complete
+    const currentDay = days[activeTab];
+    if (currentDay) {
+      const isComplete = currentDay.tasks.every(t => t.completed) && currentDay.tasks.length > 0;
+      if (isComplete) {
+        confetti({
+          particleCount: 150,
+          spread: 80,
+          origin: { y: 0.5 },
+          colors: ['#ffffff', '#4ade80', '#60a5fa', '#a855f7'],
+          disableForReducedMotion: true
+        });
+      }
+    }
+  }, [days, activeTab, mounted]);
+
+  if (!mounted) return null; // Wait for client hydration
+
+  const dayKeys = Object.keys(days);
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <main className="min-h-screen bg-[#050505] text-white selection:bg-white/30 overflow-x-hidden pt-8 pb-32 px-4 sm:px-8 relative selection:text-black">
+      {/* Background Glass Orbs */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-15%] left-[-10%] w-[50%] h-[50%] bg-purple-900/20 blur-[150px] rounded-full mix-blend-screen" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-900/20 blur-[150px] rounded-full mix-blend-screen" />
+      </div>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      <div className="max-w-3xl mx-auto relative z-10">
+        <header className="mb-12 flex flex-col items-center sm:items-start text-center sm:text-left gap-8">
+          <div className="w-full flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6 pb-6 border-b border-white/10">
+            <div>
+              <motion.h1
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-4xl sm:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60 mb-3"
+              >
+                Planner
+              </motion.h1>
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.1 }}
+                className="text-white/40 text-lg font-medium tracking-wide"
+              >
+                Four days of relentless execution.
+              </motion.p>
+            </div>
+            {/* The daily tracker widget floats near header */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2 }}
+              className="w-full sm:w-auto"
+            >
+              <MCCPTracker dateKey={activeTab} />
+            </motion.div>
+          </div>
+        </header>
+
+        {/* Tab Navigation */}
+        <div className="flex overflow-x-auto hide-scrollbar gap-3 mb-10 pb-2 touch-pan-x">
+          {dayKeys.map((key) => {
+            const isComplete = days[key].tasks.every(t => t.completed) && days[key].tasks.length > 0;
+            return (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                className={`flex-shrink-0 px-6 py-4 rounded-2xl text-sm font-semibold transition-all duration-300 relative border ${activeTab === key
+                    ? "text-black bg-white border-white shadow-xl shadow-white/10 scale-105"
+                    : "text-white/60 border-white/5 hover:bg-white/5 hover:border-white/20 bg-transparent"
+                  }`}
+              >
+                {key}
+                {isComplete && <span className="ml-2 inline-block animate-pulse">✨</span>}
+              </button>
+            )
+          })}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+
+        {/* Active Pane */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, x: 10, filter: "blur(4px)" }}
+            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, x: -10, filter: "blur(4px)" }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <DayCard dateKey={activeTab} />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </main>
   );
 }
